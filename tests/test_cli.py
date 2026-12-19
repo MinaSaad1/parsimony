@@ -177,3 +177,28 @@ class TestCLIExport:
             result = runner.invoke(main, ["--export", "csv", "month", "2026-03"])
         assert result.exit_code == 0
         assert "model" in result.output
+
+
+class TestStreamEncoding:
+    def test_non_utf8_stream_replaces_block_chars(self) -> None:
+        import io
+
+        from parsimony.cli import _make_streams_encoding_safe
+
+        buf = io.BytesIO()
+        stream = io.TextIOWrapper(buf, encoding="cp1252")
+        with patch("sys.stdout", stream), patch("sys.stderr", stream):
+            _make_streams_encoding_safe()
+            stream.write("\u2588\u2591 ok")
+            stream.flush()
+        assert buf.getvalue() == b"?? ok"
+
+    def test_utf8_stream_left_strict(self) -> None:
+        import io
+
+        from parsimony.cli import _make_streams_encoding_safe
+
+        stream = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with patch("sys.stdout", stream), patch("sys.stderr", stream):
+            _make_streams_encoding_safe()
+        assert stream.errors == "strict"

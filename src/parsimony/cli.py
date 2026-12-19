@@ -231,6 +231,24 @@ def _build_session_filter(ctx: click.Context) -> SessionFilter:
     )
 
 
+def _make_streams_encoding_safe() -> None:
+    """Stop bar and gauge glyphs from crashing on non-UTF-8 output streams.
+
+    On Windows, piped or redirected output (``parsimony week > report.txt``)
+    uses the locale code page (e.g. cp1252), which cannot encode the block
+    characters used by charts and gauges. Unencodable characters are replaced
+    instead of raising ``UnicodeEncodeError``.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        encoding = getattr(stream, "encoding", None) or "utf-8"
+        try:
+            "█░".encode(encoding)
+        except (UnicodeEncodeError, LookupError):
+            reconfigure = getattr(stream, "reconfigure", None)
+            if reconfigure is not None:
+                reconfigure(errors="replace")
+
+
 @click.group(invoke_without_command=True)
 @click.option("--project", "-p", default=None, help="Filter by project name (substring match).")
 @click.option("--export", "export_format", type=click.Choice(["json", "csv"]), default=None,
@@ -267,6 +285,7 @@ def main(
     filter_max_tokens: int | None,
 ) -> None:
     """Parsimony: Know where every token goes."""
+    _make_streams_encoding_safe()
     if verbose:
         logging.basicConfig(level=logging.DEBUG, format="%(name)s: %(message)s")
     else:

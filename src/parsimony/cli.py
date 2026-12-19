@@ -240,7 +240,7 @@ def _build_session_filter(ctx: click.Context) -> SessionFilter:
 @click.option("--show-cost", is_flag=True,
               help="Show cost columns alongside token usage.")
 @click.option("--model", "filter_models", multiple=True,
-              help="Filter by model (e.g. sonnet, opus, haiku). Repeatable.")
+              help="Filter by model family (opus, sonnet, haiku, fable) or exact id. Repeatable.")
 @click.option("--tool", "filter_tools", multiple=True,
               help="Filter by tool name (e.g. Read, Write). Repeatable.")
 @click.option("--min-cost", "filter_min_cost", type=float, default=None,

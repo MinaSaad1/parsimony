@@ -7,7 +7,7 @@ from pathlib import Path
 
 from parsimony.aggregator.filters import (
     SessionFilter,
-    _normalize_model_name,
+    _model_matches,
     apply_filters,
 )
 from parsimony.models.cost import DEFAULT_PRICING
@@ -57,25 +57,54 @@ class TestSessionFilter:
             pass
 
 
-class TestNormalizeModelName:
-    def test_alias_sonnet(self) -> None:
-        assert _normalize_model_name("sonnet") == "claude-sonnet-4-6"
+class TestModelMatches:
+    def test_opus_matches_4x_and_5x(self) -> None:
+        for model_id in (
+            "claude-opus-4-6",
+            "claude-opus-4-8",
+            "claude-opus-5",
+            "claude-opus-5-5",
+        ):
+            assert _model_matches(model_id, "opus")
 
-    def test_alias_opus(self) -> None:
-        assert _normalize_model_name("opus") == "claude-opus-4-6"
+    def test_sonnet_matches_4x_and_5x(self) -> None:
+        assert _model_matches("claude-sonnet-4-6", "sonnet")
+        assert _model_matches("claude-sonnet-5-5", "sonnet")
 
-    def test_alias_haiku(self) -> None:
-        assert _normalize_model_name("haiku") == "claude-haiku-4-5-20251001"
+    def test_haiku_matches_dated_id(self) -> None:
+        assert _model_matches("claude-haiku-4-5-20251001", "haiku")
+        assert _model_matches("claude-haiku-4-5", "haiku")
+
+    def test_dated_ids_match_family(self) -> None:
+        assert _model_matches("claude-opus-4-1-20250805", "opus")
+        assert _model_matches("claude-sonnet-4-5-20250929", "sonnet")
+
+    def test_fable_shortcut(self) -> None:
+        assert _model_matches("claude-fable-1", "fable")
+        assert not _model_matches("claude-opus-5-5", "fable")
+
+    def test_sonnet_does_not_match_opus(self) -> None:
+        assert not _model_matches("claude-opus-4-6", "sonnet")
+        assert not _model_matches("claude-opus-5-5", "sonnet")
+
+    def test_opus_does_not_match_other_families(self) -> None:
+        assert not _model_matches("claude-sonnet-4-6", "opus")
+        assert not _model_matches("claude-haiku-4-5-20251001", "opus")
 
     def test_case_insensitive(self) -> None:
-        assert _normalize_model_name("SONNET") == "claude-sonnet-4-6"
-        assert _normalize_model_name("Opus") == "claude-opus-4-6"
+        assert _model_matches("claude-sonnet-4-6", "SONNET")
+        assert _model_matches("claude-opus-5-5", " Opus ")
 
-    def test_full_name_passthrough(self) -> None:
-        assert _normalize_model_name("claude-sonnet-4-6") == "claude-sonnet-4-6"
+    def test_full_name_exact(self) -> None:
+        assert _model_matches("claude-sonnet-4-6", "claude-sonnet-4-6")
+        assert not _model_matches("claude-sonnet-4-5", "claude-sonnet-4-6")
 
-    def test_unknown_passthrough(self) -> None:
-        assert _normalize_model_name("some-future-model") == "some-future-model"
+    def test_full_name_is_not_a_prefix(self) -> None:
+        assert not _model_matches("claude-opus-4-6-20260101", "claude-opus-4-6")
+
+    def test_unknown_requires_exact(self) -> None:
+        assert _model_matches("some-future-model", "some-future-model")
+        assert not _model_matches("claude-opus-4-6", "some-future-model")
 
 
 class TestApplyFilters:
@@ -105,6 +134,28 @@ class TestApplyFilters:
         result = apply_filters(sessions, filt)
         # Both sessions use Sonnet
         assert len(result) == 2
+
+    def test_filter_by_alias_matches_newer_models(self, tmp_path: Path) -> None:
+        text = (FIXTURES / "multi_model_session.jsonl").read_text(encoding="utf-8")
+        newer = tmp_path / "newer.jsonl"
+        newer.write_text(
+            text.replace("claude-opus-4-6", "claude-opus-5-5"), encoding="utf-8"
+        )
+        events = list(read_events(newer))
+        session = Session.from_session_data(
+            build_session("cccccccc-1111-2222-3333-444444444444", events),
+            "test",
+            "C:\\test",
+        )
+        assert "claude-opus-5-5" in session.models_used
+
+        assert apply_filters([session], SessionFilter(models=frozenset(["opus"])))
+        assert not apply_filters(
+            [session], SessionFilter(models=frozenset(["claude-opus-4-6"]))
+        )
+        assert apply_filters(
+            [session], SessionFilter(models=frozenset(["claude-opus-5-5"]))
+        )
 
     def test_filter_by_tool(self) -> None:
         sessions = _sessions()

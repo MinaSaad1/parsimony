@@ -95,22 +95,22 @@ Color-coded progress bars show: green (<70%), yellow (70-90%), red (>90%).
 
 ### Filtering
 
-Narrow any report by model, tool, or token usage:
+Narrow any report by model, tool, or token usage. Filter options go before the subcommand:
 
 ```bash
-parsimony week --model sonnet                    # only Sonnet sessions
-parsimony today --model opus --model haiku        # Opus or Haiku
-parsimony month --tool Read --tool Write          # sessions using Read or Write
-parsimony week --min-tokens 50000                 # sessions using 50K+ tokens
-parsimony top sessions --max-tokens 10000         # lightweight sessions only
-parsimony week --model sonnet --min-tokens 10000  # combine filters
+parsimony --model sonnet week                    # only Sonnet sessions
+parsimony --model opus --model haiku today        # Opus or Haiku
+parsimony --tool Read --tool Write month          # sessions using Read or Write
+parsimony --min-tokens 50000 week                 # sessions using 50K+ tokens
+parsimony --max-tokens 10000 top sessions         # lightweight sessions only
+parsimony --model sonnet --min-tokens 10000 week  # combine filters
 ```
 
 Cost-based filtering is also available when using `--show-cost`:
 
 ```bash
-parsimony --show-cost week --min-cost 0.50       # sessions costing $0.50+
-parsimony --show-cost top sessions --max-cost 1   # cheap sessions only
+parsimony --show-cost --min-cost 0.50 week       # sessions costing $0.50+
+parsimony --show-cost --max-cost 1 top sessions   # cheap sessions only
 ```
 
 ### Live Dashboard
@@ -202,8 +202,8 @@ parsimony compare --period month --last 3   # last 3 months
 ```bash
 parsimony --export json month > report.json
 parsimony --export csv week > models.csv
-parsimony trend --days 7 --export json > trend.json
-parsimony diff a1b2 c3d4 --export json > diff.json
+parsimony --export json trend --days 7 > trend.json
+parsimony --export json diff a1b2c3d4 e5f6a7b8 > diff.json
 ```
 
 JSON exports always include both token and cost data regardless of `--show-cost`.
@@ -401,7 +401,7 @@ graph TD
 git clone https://github.com/MinaSaad1/parsimony.git
 cd parsimony
 pip install -e ".[dev,dashboard]"
-pytest                # 325 tests, 80%+ coverage
+pytest                # 322 tests, 80%+ coverage
 ruff check src/       # lint
 mypy src/             # type check
 ```

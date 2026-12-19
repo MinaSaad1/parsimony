@@ -308,18 +308,32 @@ graph TD
 
 When using `--show-cost`, Parsimony estimates what your usage would cost via the Anthropic API. This is for comparison only and does not reflect your subscription charges.
 
-Built-in pricing for all Claude models. Override at `~/.parsimony/pricing.yaml`:
+Built-in pricing for current Claude models, from Anthropic's [pricing page](https://platform.claude.com/docs/en/about-claude/pricing) (fetched 2026-12-19). Override at `~/.parsimony/pricing.yaml`:
 
 <details>
 <summary>Default pricing table</summary>
 
-| Model      |   Input |   Output | Cache Write | Cache Read |
-| ---------- | ------: | -------: | ----------: | ---------: |
-| Opus 4.6   | $5.00/M | $25.00/M |     $6.25/M |    $0.50/M |
-| Sonnet 4.6 | $3.00/M | $15.00/M |     $3.75/M |    $0.30/M |
-| Haiku 4.5  | $1.00/M |  $5.00/M |     $1.25/M |    $0.10/M |
+| Model       | Model ID                    |   Input |   Output | Cache Write (5m) | Cache Write (1h) | Cache Read |
+| ----------- | --------------------------- | ------: | -------: | ---------------: | ---------------: | ---------: |
+| Fable 5.2   | `claude-fable-5-2`          | $8.00/M | $40.00/M |         $10.00/M |         $16.00/M |    $0.20/M |
+| Fable 5.1   | `claude-fable-5-1`          | $10.00/M | $50.00/M |        $12.50/M |         $20.00/M |    $0.25/M |
+| Fable 5     | `claude-fable-5`            | $10.00/M | $50.00/M |        $12.50/M |         $20.00/M |    $1.00/M |
+| Opus 5.5    | `claude-opus-5-5`           | $4.00/M | $20.00/M |          $5.00/M |          $8.00/M |    $0.20/M |
+| Opus 5      | `claude-opus-5`             | $5.00/M | $25.00/M |          $6.25/M |         $10.00/M |    $0.50/M |
+| Opus 4.8    | `claude-opus-4-8`           | $5.00/M | $25.00/M |          $6.25/M |         $10.00/M |    $0.50/M |
+| Opus 4.7    | `claude-opus-4-7`           | $5.00/M | $25.00/M |          $6.25/M |         $10.00/M |    $0.50/M |
+| Opus 4.6    | `claude-opus-4-6`           | $5.00/M | $25.00/M |          $6.25/M |         $10.00/M |    $0.50/M |
+| Opus 4.5    | `claude-opus-4-5-20251101`  | $5.00/M | $25.00/M |          $6.25/M |         $10.00/M |    $0.50/M |
+| Sonnet 5.5  | `claude-sonnet-5-5`         | $2.00/M | $10.00/M |          $2.50/M |          $4.00/M |    $0.10/M |
+| Sonnet 5    | `claude-sonnet-5`           | $2.00/M | $10.00/M |          $2.50/M |          $4.00/M |    $0.20/M |
+| Sonnet 4.6  | `claude-sonnet-4-6`         | $3.00/M | $15.00/M |          $3.75/M |          $6.00/M |    $0.30/M |
+| Haiku 5.5   | `claude-haiku-5-5`          | $0.10/M |  $0.50/M |         $0.125/M |          $0.20/M |    $0.01/M |
+| Haiku 5.5 (prompt over 100k tokens) | `claude-haiku-5-5` | $0.50/M | $2.50/M | $0.625/M | $1.00/M | $0.05/M |
+| Haiku 4.5   | `claude-haiku-4-5-20251001` | $1.00/M |  $5.00/M |          $1.25/M |          $2.00/M |    $0.10/M |
 
-Unknown models fall back to Sonnet pricing.
+Model IDs match exactly, or with a trailing snapshot date ignored (so `claude-haiku-4-5` finds `claude-haiku-4-5-20251001`). There is no prefix matching, so `claude-opus-5-5` never picks up Opus 5 or Opus 4.x prices. 1-hour cache writes are billed at the 1h rate when the log reports them. Prices are standard global-endpoint rates: batch, fast mode, data residency and cloud-platform pricing are not modelled.
+
+Unknown models fall back to Sonnet 4.6 pricing.
 
 </details>
 

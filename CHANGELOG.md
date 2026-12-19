@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Claude 5 pricing.** Built-in prices for Claude Fable 5.2, Fable 5.1, Fable 5, Opus 5.5, Opus 5, Opus 4.8, Opus 4.7, Opus 4.5, Sonnet 5.5, Sonnet 5 and Haiku 5.5, alongside the existing Opus 4.6, Sonnet 4.6 and Haiku 4.5. Source: https://platform.claude.com/docs/en/about-claude/pricing (fetched 2026-12-19).
+- **1-hour cache write rate** (`cache_write_1h_per_million`), used when the log splits out 1-hour cache writes.
+- **Long-context tier** (`long_context_threshold`, `long_context`) for Claude Haiku 5.5, which charges more for prompts over 100,000 tokens.
+
+### Fixed
+
+- `--show-cost` no longer prices Claude 5 models at Sonnet 4.6 rates.
+- Model lookup ignores a trailing snapshot date, so `claude-haiku-4-5` and `claude-haiku-4-5-20251001` share one entry. Matching is never by prefix.
+
 ## 0.3.2 (2026-03-26)
 
 ### Removed

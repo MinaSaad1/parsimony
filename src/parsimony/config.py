@@ -74,6 +74,24 @@ def load_pricing(path: Path | None = None) -> dict[str, ModelPricing]:
     return dict(DEFAULT_PRICING)
 
 
+def _rates_to_pricing(
+    rates: dict[str, Any],
+    long_context_threshold: int | None = None,
+    long_context: ModelPricing | None = None,
+) -> ModelPricing:
+    """Build a ModelPricing from one YAML rates mapping."""
+    one_hour = rates.get("cache_write_1h_per_million")
+    return ModelPricing(
+        input_per_million=Decimal(str(rates.get("input_per_million", "0"))),
+        output_per_million=Decimal(str(rates.get("output_per_million", "0"))),
+        cache_write_per_million=Decimal(str(rates.get("cache_write_per_million", "0"))),
+        cache_read_per_million=Decimal(str(rates.get("cache_read_per_million", "0"))),
+        cache_write_1h_per_million=Decimal(str(one_hour)) if one_hour is not None else None,
+        long_context_threshold=long_context_threshold,
+        long_context=long_context,
+    )
+
+
 def _parse_pricing_yaml(path: Path) -> dict[str, ModelPricing]:
     """Parse a pricing YAML file into a ModelPricing mapping."""
     with path.open(encoding="utf-8") as f:
@@ -85,11 +103,17 @@ def _parse_pricing_yaml(path: Path) -> dict[str, ModelPricing]:
     for model_name, rates in models_data.items():
         if not isinstance(rates, dict):
             continue
-        result[model_name] = ModelPricing(
-            input_per_million=Decimal(str(rates.get("input_per_million", "0"))),
-            output_per_million=Decimal(str(rates.get("output_per_million", "0"))),
-            cache_write_per_million=Decimal(str(rates.get("cache_write_per_million", "0"))),
-            cache_read_per_million=Decimal(str(rates.get("cache_read_per_million", "0"))),
+        long_rates = rates.get("long_context")
+        raw_threshold = rates.get("long_context_threshold")
+        threshold: int | None = None
+        long_context: ModelPricing | None = None
+        if isinstance(long_rates, dict) and raw_threshold is not None:
+            threshold = int(raw_threshold)
+            long_context = _rates_to_pricing(long_rates)
+        result[model_name] = _rates_to_pricing(
+            rates,
+            long_context_threshold=threshold,
+            long_context=long_context,
         )
 
     if not result:

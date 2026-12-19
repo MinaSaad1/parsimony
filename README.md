@@ -104,7 +104,10 @@ parsimony month --tool Read --tool Write          # sessions using Read or Write
 parsimony week --min-tokens 50000                 # sessions using 50K+ tokens
 parsimony top sessions --max-tokens 10000         # lightweight sessions only
 parsimony week --model sonnet --min-tokens 10000  # combine filters
+parsimony week --model claude-opus-4-6           # one exact model id
 ```
+
+`--model` accepts a family shortcut or a full model id. The shortcuts `opus`, `sonnet`, `haiku` and `fable` (case-insensitive) match every model of that family, so `--model opus` covers `claude-opus-4-6`, `claude-opus-4-8`, `claude-opus-5` and `claude-opus-5-5`, including dated ids such as `claude-haiku-4-5-20251001` for `haiku`. A full model id matches only that exact id.
 
 Cost-based filtering is also available when using `--show-cost`:
 

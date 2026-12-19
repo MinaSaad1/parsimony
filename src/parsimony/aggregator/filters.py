@@ -35,19 +35,21 @@ class SessionFilter:
         )
 
 
-def _normalize_model_name(name: str) -> str:
-    """Map short aliases to full model identifiers.
+_MODEL_FAMILIES = frozenset({"opus", "sonnet", "haiku", "fable"})
 
-    Accepts inputs like ``"sonnet"``, ``"opus"``, ``"haiku"`` and returns the
-    canonical model id so users don't have to type the full string.
+
+def _model_matches(model_id: str, wanted: str) -> bool:
+    """Return True if *model_id* satisfies the requested model *wanted*.
+
+    A family shortcut (``"opus"``, ``"sonnet"``, ``"haiku"``, ``"fable"``,
+    case-insensitive) matches every model id of that family, e.g. ``"opus"``
+    matches ``claude-opus-4-6`` and ``claude-opus-5-5``.  Anything else must
+    equal the model id exactly.
     """
-    lower = name.lower().strip()
-    aliases: dict[str, str] = {
-        "opus": "claude-opus-4-6",
-        "sonnet": "claude-sonnet-4-6",
-        "haiku": "claude-haiku-4-5-20251001",
-    }
-    return aliases.get(lower, name)
+    family = wanted.lower().strip()
+    if family in _MODEL_FAMILIES:
+        return model_id.startswith(f"claude-{family}-")
+    return model_id == wanted
 
 
 def _session_uses_tool(session: Session, tool_names: frozenset[str]) -> bool:
@@ -84,16 +86,14 @@ def apply_filters(
     if filt.is_empty:
         return sessions
 
-    normalized_models: frozenset[str] | None = None
-    if filt.models is not None:
-        normalized_models = frozenset(
-            _normalize_model_name(m) for m in filt.models
-        )
-
     result: list[Session] = []
     for session in sessions:
         # Model filter: session must use at least one of the requested models
-        if normalized_models is not None and not session.models_used & normalized_models:
+        if filt.models is not None and not any(
+            _model_matches(model_id, wanted)
+            for model_id in session.models_used
+            for wanted in filt.models
+        ):
             continue
 
         # Tool filter: session must contain at least one matching tool call

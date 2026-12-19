@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Behavior change: `--model` family shortcuts now include newer models.** `opus`, `sonnet` and `haiku` used to map to one fixed 4.x id each (`claude-opus-4-6`, `claude-sonnet-4-6`, `claude-haiku-4-5-20251001`). They now match every model id in the family, for example `--model opus` selects sessions on `claude-opus-4-8`, `claude-opus-5` and `claude-opus-5-5` too. Reports filtered by a shortcut can therefore include more sessions than before. Full model ids passed to `--model` still match exactly.
+- **New `fable` shortcut** for `--model`, matching any `claude-fable-*` model id.
+
 ## 0.3.2 (2026-03-26)
 
 ### Removed
